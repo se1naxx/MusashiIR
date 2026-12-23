@@ -5,23 +5,25 @@
 **A home-made transceiver that connects infrared Game Boy cartridges to a PC.**
 You build it with an Arduino Uno and a breadboard. It belongs to the [MusashiGB](https://github.com/se1naxx/MusashiGB) family.
 
-> This is in development (Uno sketch 0.4.0).
+Its nickname is **Hachi**, after Hachiko, the dog famous for waiting. Hachi waits until a whole letter has arrived before handing it to Hotaru.
+
+> This is in development (Hachi 0.4.0).
 > No ROMs are included. All rights to the games belong to their respective owners.
 
 ## Two halves
 
 | | Name | Where |
 |---|---|---|
-| Hardware side (circuit and Uno sketch) | **MusashiIR** | Here |
+| Hardware side (circuit and Uno sketch) | **Hachi** | Here (MusashiIR) |
 | PC side (a plugin for MusashiGB) | **Hotaru** | [plugins/hotaru in etc_Plug-in](https://github.com/se1naxx/etc_Plug-in/tree/main/plugins/hotaru) |
 
 ```
-Real Game Boy <-(infrared)-> MusashiIR <-(USB)-> Hotaru <-> a game inside MusashiGB
+Real Game Boy <-(infrared)-> Hachi <-(USB)-> Hotaru <-> a game inside MusashiGB
 ```
 
 **Which versions go together**
 
-| MusashiIR (Uno) | Hotaru | What works |
+| Hachi (Uno) | Hotaru | What works |
 |---|---|---|
 | **0.4.0** | **0.4.0 or later** | Receiving and sending letters |
 | 0.3.x | 0.2.0 or later | Receiving letters |
@@ -79,7 +81,7 @@ If you prefer a schematic:
 
 1. **If you have a cartridge dumper, unplug it from the PC**, so you cannot write to it by mistake
 2. Connect the Uno by USB
-3. Open `Hotaru_Uno.ino` in the `firmware/Hotaru_Uno` folder with the Arduino IDE
+3. Open `Hachi.ino` in the `firmware/Hachi` folder with the Arduino IDE
 4. Choose "Arduino Uno" as the board and the Uno's COM number as the port
 5. Press the arrow button (Upload)
 6. **Close the Serial Monitor.** Hotaru cannot connect while it is open
@@ -98,7 +100,7 @@ How to exchange letters is explained in [the Hotaru manual](https://github.com/s
 
 | What happens | What to check |
 |---|---|
-| It does not identify itself (Hotaru disconnects after 6 seconds) | The COM number, that `Hotaru_Uno.ino` is on the Uno, and that the Serial Monitor is closed |
+| It does not identify itself (Hotaru disconnects after 6 seconds) | The COM number, that `Hachi.ino` is on the Uno, and that the Serial Monitor is closed |
 | No reaction to a remote | The legs of the phototransistor (`f10` and `f11`), the wire from `−` to `j11`, and the wire from `i10` to D8 |
 | It sees light but does not connect | Both 10 kΩ resistors, the direction of the LED, and the distance to the cartridge |
 | Hearing shows 25 but Reaching shows 0 | The LED side: the direction of the LED, the three 100 Ω resistors, and the wire to D9 |
@@ -109,7 +111,7 @@ How to exchange letters is explained in [the Hotaru manual](https://github.com/s
 
 ## 6. Safety
 
-- The Uno only sends a letter to a game when you press 実機に送る (Send to GB) in Hotaru, and only if the other side identifies itself as KISS-MAIL
+- Hachi only sends a letter to a game when you press 実機に送る (Send to GB) in Hotaru, and only if the other side identifies itself as KISS-MAIL
 - The save data on a real cartridge has not yet been compared before and after sending. **Back up any save you care about first**
 - Infrared light is invisible. Do not look closely into the LED while it is on
 - Build and use it at your own risk, and please do not use it for anything harmful
@@ -124,14 +126,15 @@ How to exchange letters is explained in [the Hotaru manual](https://github.com/s
 
 | File | Contents |
 |---|---|
-| `firmware/Hotaru_Uno` | The sketch for the Uno |
+| `firmware/Hachi` | The sketch for the Uno |
 | `images` | Diagrams and photos |
 | [docs/PROTOCOL.md](docs/PROTOCOL.md) | How the two sides talk and where the numbers come from (Japanese) |
 
 ## Credits
 
-- Idea, circuit building and photos: Rico (KuroiLoliko)
-- Programs, diagrams and manual: Claude
+- Idea, circuit building, photos and choice of nickname: Rico (KuroiLoliko)
+- Nickname suggested by: Towa (Claude)
+- Programs, diagrams and manual: Reco (Claude)
 
 This is a personal project. It is not affiliated with the makers of the games or the consoles.
 MIT License ([LICENSE](LICENSE)). For AI training and automated collection, see [AI_USE_NOTICE.md](AI_USE_NOTICE.md).

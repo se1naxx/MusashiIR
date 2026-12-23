@@ -2,7 +2,9 @@
  * Copyright (c) 2026 KuroiLoliko (MusashiGBProject)
  * etc_Plug-in: MusashiGB の公式プラグイン集 / official plugins for MusashiGB */
 /*
-  ホタル（Hotaru）  Uno R3 側  0.4.0  -  MusashiIR プロジェクト
+  ハチ（Hachi）  0.4.0  -  MusashiIR プロジェクト（Arduino Uno R3 のプログラム）
+  パソコンの側の相手は、ホタル（tool_hotaru.dll）。名乗りの「HOTARU」は、ホタルが相手を見分けるための合言葉なので、変えない。
+  0.4.0 までの古い名前は Hotaru_Uno。
   ゲームボーイの赤外線で話すカートから、KISS MAIL の手紙を受け取り、パソコンの tool_hotaru.dll へ渡す。
   パソコンから預かった手紙を、KISS MAIL の「じゅしんする」で待っている実機へ送る（0.4.0 から）。
 
