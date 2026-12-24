@@ -7,7 +7,7 @@ You build it with an Arduino Uno and a breadboard. It belongs to the [MusashiGB]
 
 Its nickname is **Hachi**, after Hachiko, the dog famous for waiting. Hachi waits until a whole letter has arrived before handing it to Hotaru.
 
-> This is in development (Hachi 0.4.0).
+> This is in development (Hachi 0.5.0).
 > No ROMs are included. All rights to the games belong to their respective owners.
 
 ## Two halves
@@ -25,10 +25,11 @@ Real Game Boy <-(infrared)-> Hachi <-(USB)-> Hotaru <-> a game inside MusashiGB
 
 | Hachi (Uno) | Hotaru | What works |
 |---|---|---|
-| **0.4.0** | **0.4.0 or later** | Receiving and sending letters |
+| **0.5.0** | **0.4.0 or later** | Receiving and sending letters, plus a light test with Pokemon Pinball (Hotaru is not used for the test) |
+| 0.4.0 | 0.4.0 or later | Receiving and sending letters |
 | 0.3.x | 0.2.0 or later | Receiving letters |
 
-For now it only speaks KISS MAIL, the letter program in Hudson's GB KISS. The only game tested is **Robot Ponkottsu (Sun version, Japanese)**, on an original Game Boy (DMG).
+For now it only speaks KISS MAIL, the letter program in Hudson's GB KISS. The only game tested is **Robot Ponkottsu (Sun version, Japanese)**, on an original Game Boy (DMG) and a Game Boy Color.
 
 ## 1. What you need
 
@@ -81,7 +82,7 @@ If you prefer a schematic:
 
 1. **If you have a cartridge dumper, unplug it from the PC**, so you cannot write to it by mistake
 2. Connect the Uno by USB
-3. Open `Hachi.ino` in the `firmware/Hachi` folder with the Arduino IDE
+3. Open `Hachi.ino` in the `firmware/Hachi` folder with the Arduino IDE (keep `Pinball.h` in the same folder)
 4. Choose "Arduino Uno" as the board and the Uno's COM number as the port
 5. Press the arrow button (Upload)
 6. **Close the Serial Monitor.** Hotaru cannot connect while it is open
@@ -95,6 +96,18 @@ If no port appears, you may need the CH340 driver.
 3. If you see "Light seen, but not a letter", the circuit works
 
 How to exchange letters is explained in [the Hotaru manual](https://github.com/se1naxx/etc_Plug-in/tree/main/plugins/hotaru).
+
+### Testing the Game Boy Color's own infrared port (since 0.5.0)
+
+You can check whether Hachi reads the light that Pokemon Pinball sends when it shares high scores. **No scores are handed over**, and the game reports a failure.
+
+1. **Back up the game's save first**
+2. Close Hotaru and open the Arduino IDE's Serial Monitor at 115200
+3. Send `1` (watch only). Choose to send high scores in the game and point the **console's** infrared window at the black part. If a line about the Pinball signal (ピンボールの合図) appears, the light is visible
+4. Send `2` and start the transfer again. 「★ 合格！」 means every short pulse was read
+5. Send `0` to go back to letters (replugging the USB cable also does this)
+
+If the count is incomplete, change the distance and angle a little.
 
 ## 5. If it does not work
 
@@ -116,11 +129,15 @@ How to exchange letters is explained in [the Hotaru manual](https://github.com/s
 - Infrared light is invisible. Do not look closely into the LED while it is on
 - Build and use it at your own risk, and please do not use it for anything harmful
 
-## 7. What has been tested (2026-12-23)
+## 7. What has been tested (2026-12-23 and 24)
 
 - Four letters received from Robot Ponkottsu on an original Game Boy (three in English, one that included hiragana)
 - One letter sent to Robot Ponkottsu on an original Game Boy
-- Not tested yet: working distance, failure rate, other games, and the Game Boy Color
+- With the Robot Ponkottsu cartridge in a Game Boy Color, one letter was sent and one received (0.5.0)
+- Game Boy Color's own infrared port: all 1078 pulses from Pokemon Pinball were read, and the top scores matched the screen (0.5.0, once)
+- Pokemon Card GB (Japanese cartridge): the opening call got through in both directions, 25 out of 25. Exchanging its data is not supported (0.5.0)
+- All of these used **the same parts and wiring**
+- Not tested yet: working distance, failure rate, and other games
 
 ## Files
 
