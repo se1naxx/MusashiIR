@@ -168,3 +168,7 @@ If the count is incomplete, change the distance and angle a little.
 
 This is a personal project. It is not affiliated with the makers of the games or the consoles.
 MIT License ([LICENSE](LICENSE)). For AI training and automated collection, see [AI_USE_NOTICE.md](AI_USE_NOTICE.md).
+
+## Trademarks
+
+Game Boy is a registered trademark of Nintendo Co., Ltd. This is a personal project and is not affiliated with or endorsed by Nintendo Co., Ltd.
