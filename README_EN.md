@@ -7,7 +7,7 @@ You build it with an Arduino Uno and a breadboard. It belongs to the [MusashiGB]
 
 Its nickname is **Hachi**, after Hachiko, the dog famous for waiting. Hachi waits until a whole letter has arrived before handing it to Hotaru.
 
-> This is in development (Hachi 0.6.2).
+> This is in development (Hachi 0.6.3).
 > No ROMs are included. All rights to the games belong to their respective owners.
 
 ## Two halves
@@ -125,7 +125,9 @@ If the count is incomplete, change the distance and angle a little.
 | It does not identify itself (Hotaru disconnects after 6 seconds) | The COM number, that `Hachi.ino` is on the Uno, and that the Serial Monitor is closed |
 | No reaction to a remote | The legs of the phototransistor (`f10` and `f11`), the wire from `−` to `j11`, and the wire from `i10` to D8 |
 | It sees light but does not connect | Both 10 kΩ resistors, the direction of the LED, and the distance to the cartridge |
-| Hearing shows 25 but Reaching shows 0 | The LED side: the direction of the LED, the three 100 Ω resistors, and the wire to D9 |
+| Light is lost, or it only works sometimes | Put the Game Boy on a table instead of holding it, and press the button gently |
+| You cannot tell whether the LED is on | It is invisible to the eye. A phone camera may show a faint purple at the tip (some cameras do not) |
+| Hearing shows 25 but Reaching shows 0 | The LED side: put its tip straight in front of the window. Then check the direction of the LED, the three 100 Ω resistors, and the wire to D9 |
 
 **The author had one leg in the wrong place too, and no light was seen.** This photo shows that moment.
 
@@ -146,6 +148,7 @@ If the count is incomplete, change the distance and angle a little.
 - With the Robot Ponkottsu cartridge in a Game Boy Color, one letter was sent and one received (0.5.0)
 - Game Boy Color's own infrared port: all 1078 pulses from Pokemon Pinball were read, and the top scores matched the screen (0.5.0, once)
 - Pokemon Card GB (Japanese cartridge): the opening call got through in both directions, 25 out of 25. Exchanging its data is not supported (0.5.0)
+- Game Boy Color's own infrared port: Pokemon Pinball scores were exchanged with MusashiGB in both directions (0.6.1 and 0.6.2). Held in the hand it failed several times; on a table, after adjusting the position, it worked on the second try
 - All of these used **the same parts and wiring**
 - Not tested yet: working distance, failure rate, and other games
 
