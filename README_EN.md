@@ -7,7 +7,7 @@ You build it with an Arduino Uno and a breadboard. It belongs to the [MusashiGB]
 
 Its nickname is **Hachi**, after Hachiko, the dog famous for waiting. Hachi waits until a whole letter has arrived before handing it to Hotaru.
 
-> This is in development (Hachi 0.6.0).
+> This is in development (Hachi 0.6.1).
 > No ROMs are included. All rights to the games belong to their respective owners.
 
 ## Two halves

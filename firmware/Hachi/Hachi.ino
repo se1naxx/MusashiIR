@@ -2,7 +2,7 @@
  * Copyright (c) 2026 KuroiLoliko (MusashiGBProject)
  * etc_Plug-in: MusashiGB の公式プラグイン集 / official plugins for MusashiGB */
 /*
-  ハチ（Hachi）  0.6.0  -  MusashiIR プロジェクト（Arduino Uno R3 のプログラム）
+  ハチ（Hachi）  0.6.1  -  MusashiIR プロジェクト（Arduino Uno R3 のプログラム）
   パソコンの側の相手は、ホタル（tool_hotaru.dll）。名乗りの「HOTARU」は、ホタルが相手を見分けるための合言葉なので、変えない。
   0.4.0 までの古い名前は Hotaru_Uno。
   ゲームボーイの赤外線で話すカートから、KISS MAIL の手紙を受け取り、パソコンの tool_hotaru.dll へ渡す。
@@ -13,7 +13,7 @@
     話す : D9 - 100 - 100 - 100 - 赤外線LED(長い足)、赤外線LED(短い足) - GND
 
   パソコンへは 115200 bps で、1 行ずつ「@種類,中身*確かめの数字」の形で送る。
-    @H,HOTARU,MUSASHI-IR,0.6.0,1   名乗り。1 秒ごと(会話の間は除く)（最後の 1 は話し方の版）
+    @H,HOTARU,MUSASHI-IR,0.6.1,1   名乗り。1 秒ごと(会話の間は除く)（最後の 1 は話し方の版）
     @M,25,24,47                    つながり具合: 25 回中、聞こえた回数、届いた回数、見えた光の長さ(us)
     @L                             光は見えたが、手紙ではない
     @G                             会話を始めた
@@ -35,6 +35,8 @@
     @D,0,<16進>                    実機の点（134 文字）。同じものを 2 回送る
     @Q,0                           結果: 0 = こうかんできた / 1 = だれも来なかった / 4 = やめた
                                    5 = 点は渡したが、実機の「OK」を読めなかった。0 と 5 の時だけ、実機の点が正しい。2 回送る
+    @U,2                           渡したが「OK」が読めなかった。次の「そうしん」で、2 番の光の長さを試す
+    @W,2                           2 番の光の長さで、こうかんできた。@Q のすぐ前
     途中で切れた時（3）は、結果を送らずに、次の「そうしん」を待つ
   人がシリアルモニタから送る 1 文字（0 / 1 / 2）は、ピンボールの光の試験。くわしくは Pinball.h
   送る間の @M は、呼びかけに答えた回数（聞こえた回数と届いた回数は同じ数になる）
@@ -338,7 +340,7 @@ void hearPC() {
 
 unsigned long saidAt = 0;                      // 最後に名乗った時刻
 void sayHello() {
-  begin('H'); for (const char *p = ",HOTARU,MUSASHI-IR,0.6.0,1"; *p; p++) putCh(*p); end();
+  begin('H'); for (const char *p = ",HOTARU,MUSASHI-IR,0.6.1,1"; *p; p++) putCh(*p); end();
   begin('V'); for (const char *p = ",SEND,1"; *p; p++) putCh(*p); end();
   begin('V'); for (const char *p = ",PINBALL,1"; *p; p++) putCh(*p); end();
   saidAt = millis();
@@ -387,9 +389,14 @@ void sendLoop() {
 
 // ---- ピンボールの点のこうかん ----
 const uint16_t TRADE_S = 170;                  // [仮] 実機を待つ長さ（秒）
+const uint16_t AGAIN_MS = 25000;               // [仮] 「OK」が読めなかった時、使う人がもう一度「そうしん」を選ぶのを待つ長さ
 void tradeLoop() {
   Serial.flush();                              // 「預かった」を送り終えてから
+  static uint8_t kept[pinball::CHARS];         // 実機の点。最後に全部読めたもの
+  bool unsure = false; unsigned long gaveAt = 0;
   for (unsigned long from = millis(); millis() - from < TRADE_S * 1000UL;) {
+    // 渡したが「OK」が読めず、そのあと呼ばれもしない: 実機には届いたのだと思う
+    if (unsure && millis() - gaveAt > AGAIN_MS) break;
     hearPC();
     if (!trading) return;                      // 使う人がやめた
     if (millis() - saidAt >= 1000) { sayHello(); Serial.flush(); }
@@ -399,12 +406,21 @@ void tradeLoop() {
     interrupts();
     uint8_t h = pinball::chars ? (uint16_t)pinball::chars * ROUNDS / pinball::CHARS : ROUNDS;
     begin('M'); putNum(h); putNum(pinball::chars ? h : 0); putNum(0); end();
-    if (r == pinball::T_BROKEN) continue;      // 実機は「失敗」。もう一度押してもらう
+    if (r == pinball::T_BROKEN) continue;      // 実機の点は変わっていない。また呼ばれるのを待つ
+    memcpy(kept, pinball::text, pinball::CHARS);
+    if (r == pinball::T_UNSURE) {              // また呼ばれたら、別の長さの光で渡しなおす
+      unsure = true; gaveAt = millis();
+      begin('U'); putNum(pinball::bitWay); end();
+      continue;
+    }
     trading = false;
-    sayData(pinball::text, pinball::CHARS); sayDone(r);
+    begin('W'); putNum(pinball::bitWay); end();
+    sayData(kept, pinball::CHARS); sayDone(r);
     return;
   }
-  trading = false; sayDone(pinball::T_NOBODY);
+  trading = false;
+  if (unsure) sayData(kept, pinball::CHARS);
+  sayDone(unsure ? pinball::T_UNSURE : pinball::T_NOBODY);
 }
 
 void loop() {

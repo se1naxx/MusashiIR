@@ -159,9 +159,15 @@ void run() {
 // ---- 点のこうかん（答える役） ----
 // 出すとき。間かくは、始まりから始まりまで。ゲームが出す 105us と 138us は、ゲームが読める範囲のはしだったので、
 // 試して見つけた範囲（0 = 98〜118us、1 = 138〜215us 以上）の内がわにする [決]
-// 光る長さは、実機に見える長さが 25〜90us なら読めた。弱くても強くても余裕が残る長さにする [仮]
-const uint16_t BIT_ON = 55, BIT0 = 108, BIT1 = 160;
-const uint16_t MARK_ON = 112, HEAD = 240;         // まとまりの始めの印
+// 光る長さは、MusashiGB のコアでは、見える長さが 25〜90us なら読めた。実機でどう見えるかは、置き方で変わる。
+// 渡しても「OK」が返らなかったら、次の「そうしん」で別の長さを試す。うまくいった長さは覚えておく [仮]
+const uint16_t BIT0 = 108, BIT1 = 160;
+const uint8_t WAYS = 5;
+const uint8_t BIT_ONS[WAYS][2] = { {25, 40}, {45, 45}, {75, 75}, {35, 35}, {55, 55} };   // 0 と 1。最初は、ゲームが自分で出す長さ
+const uint8_t MARK_ONS[WAYS] = { 98, 105, 130, 98, 112 };   // まとまりの始めと終わりの印
+const uint8_t NOD_ONS[WAYS] = { 112, 80, 40, 150, 20 };     // 返事。始まりから始まりまでは、いつも 225us
+uint8_t bitWay, nodWay;                           // 何番目の長さを使うか
+const uint16_t HEAD = 240;                        // 始めの印の、始まりから次の始まりまで
 const uint16_t AFTER_OK = 426, AFTER_HEAD = 230, AFTER_DATA = 235;   // 終わりの印から、次のまとまりまで
 const uint16_t ANSWER_US = 160, REPLY_US = 150;   // 相手が話し終えてから、こちらが光るまで
 enum { T_DONE, T_NOBODY, T_BROKEN = 3, T_STOPPED, T_UNSURE };
@@ -172,10 +178,11 @@ void flash(uint16_t onUs, uint16_t allUs) {       // ずれがたまらないよ
   at(due); led(true); at(due + onUs * 2); led(false); due += allUs * 2;
 }
 void say(const uint8_t *p, uint8_t n, uint16_t after) {
-  flash(MARK_ON, HEAD);
+  const uint8_t *on = BIT_ONS[bitWay], mark = MARK_ONS[bitWay];
+  flash(mark, HEAD);
   for (uint8_t k = 0; k < n; k++)
-    for (uint8_t b = 0x80; b; b >>= 1) flash(BIT_ON, (p[k] & b) ? BIT1 : BIT0);
-  flash(MARK_ON, after);
+    for (uint8_t b = 0x80; b; b >>= 1) (p[k] & b) ? flash(on[1], BIT1) : flash(on[0], BIT0);
+  flash(mark, after);
 }
 // n 文字読む。全部読めたら、最後の光が消えた時刻を end に入れる
 uint8_t hear(uint8_t *to, uint8_t n, uint16_t &end, uint16_t firstUs) {
@@ -220,16 +227,20 @@ bool called(uint16_t us) {                        // 実機の合図。見えた
 // 合図に答えて、最後まで話す。mine = 渡す 134 文字、text = 受け取る 134 文字
 uint8_t trade(const uint8_t *mine) {
   uint16_t end = 0; const uint8_t ok = 0; uint8_t back = 0xFF;
-  flash(NOD_US, NOD_US * 2 + 1); flash(NOD_US, NOD_US);
+  const uint8_t on = NOD_ONS[nodWay];
+  flash(on, NOD_US * 2 + 1); flash(on, on);
   waitUs(TAIL_US);
   chars = hear(text, CHARS, end, QUIET_US);
+  if (!chars) nodWay = (nodWay + 1) % WAYS;        // 返事が届いていない
   if (chars != CHARS || !sumOK(text)) return T_BROKEN;   // 「OK」を返さないので、実機は何も変えない
   due = end + REPLY_US * 2;
   say(&ok, 1, AFTER_OK);
-  say(mine, 2, AFTER_HEAD); say(mine + 2, CHARS - 4, AFTER_DATA); say(mine + CHARS - 2, 2, MARK_ON);
+  say(mine, 2, AFTER_HEAD); say(mine + 2, CHARS - 4, AFTER_DATA); say(mine + CHARS - 2, 2, 0);
   waitUs(60);                                     // 自分の光の余韻が消えるまで。相手は約 160us 後に話し始める
   uint8_t n = hear(&back, 1, end, QUIET_US);
-  return n == 1 && back == 0 ? T_DONE : T_UNSURE; // 渡し終えたが、実機の「OK」が読めなかった
+  if (n == 1 && back == 0) return T_DONE;
+  bitWay = (bitWay + 1) % WAYS;
+  return T_UNSURE;                                // 渡し終えたが、実機の「OK」が読めなかった
 }
 
 }  // namespace pinball
