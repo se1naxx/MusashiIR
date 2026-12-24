@@ -2,7 +2,7 @@
  * Copyright (c) 2026 KuroiLoliko (MusashiGBProject)
  * etc_Plug-in: MusashiGB の公式プラグイン集 / official plugins for MusashiGB */
 /*
-  ハチ（Hachi）  0.4.0  -  MusashiIR プロジェクト（Arduino Uno R3 のプログラム）
+  ハチ（Hachi）  0.5.0  -  MusashiIR プロジェクト（Arduino Uno R3 のプログラム）
   パソコンの側の相手は、ホタル（tool_hotaru.dll）。名乗りの「HOTARU」は、ホタルが相手を見分けるための合言葉なので、変えない。
   0.4.0 までの古い名前は Hotaru_Uno。
   ゲームボーイの赤外線で話すカートから、KISS MAIL の手紙を受け取り、パソコンの tool_hotaru.dll へ渡す。
@@ -13,7 +13,7 @@
     話す : D9 - 100 - 100 - 100 - 赤外線LED(長い足)、赤外線LED(短い足) - GND
 
   パソコンへは 115200 bps で、1 行ずつ「@種類,中身*確かめの数字」の形で送る。
-    @H,HOTARU,MUSASHI-IR,0.4.0,1   名乗り。1 秒ごと(会話の間は除く)（最後の 1 は話し方の版）
+    @H,HOTARU,MUSASHI-IR,0.5.0,1   名乗り。1 秒ごと(会話の間は除く)（最後の 1 は話し方の版）
     @M,25,24,47                    つながり具合: 25 回中、聞こえた回数、届いた回数、見えた光の長さ(us)
     @L                             光は見えたが、手紙ではない
     @G                             会話を始めた
@@ -26,6 +26,7 @@
   パソコンから来る行（同じ形。どれも、使う人が「実機に送る」を押した時だけ）
     @T,32,<16進>                   手紙の中身を 16 文字ずつ預かる
     @S                             送り始める。@C  やめる
+  人がシリアルモニタから送る 1 文字（0 / 1 / 2）は、ピンボールの光の試験。くわしくは Pinball.h
   送る間の @M は、呼びかけに答えた回数（聞こえた回数と届いた回数は同じ数になる）
 */
 #include <Arduino.h>
@@ -273,12 +274,16 @@ void putNum(uint16_t v) { char b[6]; utoa(v, b, 10); putCh(','); for (char *p = 
 void begin(char kind) { Serial.write('@'); crc = 0; putCh(kind); }
 void end() { uint8_t c = crc; Serial.write('*'); putHex(c); Serial.write('\r'); Serial.write('\n'); }
 
+#include "Pinball.h"
+
 // ---- パソコンから来る行 ----
-char inLine[56]; uint8_t inN = 0;
+char inLine[56]; uint8_t inN = 0; unsigned long inAt = 0;
 int8_t hexOf(char c) { return c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; }
 void sayAck(uint8_t v) { begin('K'); putNum(v); end(); }
 void sayEnd(uint8_t v) { for (uint8_t twice = 0; twice < 2; twice++) { begin('E'); putNum(v); end(); } }
+bool isKey() { return inN == 1 && inLine[0] >= '0' && inLine[0] <= '2' && !sending; }
 void onLine() {
+  if (isKey()) { pinball::start(inLine[0] - '0'); return; }
   if (inN < 5 || inLine[0] != '@' || inLine[inN - 3] != '*') return;
   uint8_t c = 0;
   for (uint8_t i = 1; i < inN - 3; i++) {
@@ -309,16 +314,17 @@ void onLine() {
 }
 void hearPC() {
   while (Serial.available()) {
-    char ch = Serial.read();
+    char ch = Serial.read(); inAt = millis();
     if (ch == '@') inN = 0;
     if (ch == '\n') { onLine(); inN = 0; }
     else if (ch != '\r') { if (inN < sizeof inLine) inLine[inN++] = ch; else inN = 0; }
   }
+  if (isKey() && millis() - inAt > 200) { onLine(); inN = 0; }      // 改行なしで送る設定でも通じるように
 }
 
 unsigned long saidAt = 0;                      // 最後に名乗った時刻
 void sayHello() {
-  begin('H'); for (const char *p = ",HOTARU,MUSASHI-IR,0.4.0,1"; *p; p++) putCh(*p); end();
+  begin('H'); for (const char *p = ",HOTARU,MUSASHI-IR,0.5.0,1"; *p; p++) putCh(*p); end();
   begin('V'); for (const char *p = ",SEND,1"; *p; p++) putCh(*p); end();
   saidAt = millis();
 }
@@ -367,6 +373,7 @@ void sendLoop() {
 void loop() {
   static uint8_t good = 0;
   hearPC();
+  if (pinball::mode) { good = 0; pinball::run(); return; }
   if (sending) { good = 0; sendLoop(); return; }
   if (!waitFor(true, 20000)) {                 // 光が来るまで待つ
     good = 0;
