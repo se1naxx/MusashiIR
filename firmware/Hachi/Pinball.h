@@ -1,8 +1,10 @@
 /* SPDX-License-Identifier: MIT
  * Copyright (c) 2026 KuroiLoliko (MusashiGBProject) */
 /* Pinball.h - ハチの話し方のひとつ：ポケモンピンボール（ゲームボーイカラー本体の赤外線）
- * いまは、光が見えるかを調べるだけ。スコアは渡さず、「OK」も返さない。
- * シリアルモニタから 1（見るだけ）か 2（返事をして、短い光を数える）を送ると始まる。0 で手紙に戻る。
+ * 1. 光の試験: シリアルモニタから 1（見るだけ）か 2（返事をして、短い光を数える）を送ると始まる。0 で手紙に戻る。
+ *    スコアは渡さず、「OK」も返さないので、実機のセーブは書きかわらない。
+ * 2. 点のこうかん（0.6.0 から）: ホタルから預かった 134 文字を、実機の「そうしん」に答えて渡し、実機の 134 文字を受け取る。
+ *    実機のハイスコアが書きかわる。始まるのは、使う人がホタルのボタンを押した時だけ。
  * Hachi.ino の waitUs と led を使うので、その後ろで読みこむ */
 #pragma once
 
@@ -152,6 +154,82 @@ void run() {
   if (got) { digitalWrite(LED_BUILTIN, HIGH); }
   if (read) { report(); shownAt = millis(); calls = others = 0; clearR(call); }
   if (got) { digitalWrite(LED_BUILTIN, LOW); }
+}
+
+// ---- 点のこうかん（答える役） ----
+// 出すとき。間かくは、始まりから始まりまで。ゲームが出す 105us と 138us は、ゲームが読める範囲のはしだったので、
+// 試して見つけた範囲（0 = 98〜118us、1 = 138〜215us 以上）の内がわにする [決]
+// 光る長さは、実機に見える長さが 25〜90us なら読めた。弱くても強くても余裕が残る長さにする [仮]
+const uint16_t BIT_ON = 55, BIT0 = 108, BIT1 = 160;
+const uint16_t MARK_ON = 112, HEAD = 240;         // まとまりの始めの印
+const uint16_t AFTER_OK = 426, AFTER_HEAD = 230, AFTER_DATA = 235;   // 終わりの印から、次のまとまりまで
+const uint16_t ANSWER_US = 160, REPLY_US = 150;   // 相手が話し終えてから、こちらが光るまで
+enum { T_DONE, T_NOBODY, T_BROKEN = 3, T_STOPPED, T_UNSURE };
+
+uint16_t due;                                     // 次に光り始める時刻
+void at(uint16_t t) { while ((int16_t)(TCNT1 - t) < 0) {} }
+void flash(uint16_t onUs, uint16_t allUs) {       // ずれがたまらないように、時刻を足していく
+  at(due); led(true); at(due + onUs * 2); led(false); due += allUs * 2;
+}
+void say(const uint8_t *p, uint8_t n, uint16_t after) {
+  flash(MARK_ON, HEAD);
+  for (uint8_t k = 0; k < n; k++)
+    for (uint8_t b = 0x80; b; b >>= 1) flash(BIT_ON, (p[k] & b) ? BIT1 : BIT0);
+  flash(MARK_ON, after);
+}
+// n 文字読む。全部読めたら、最後の光が消えた時刻を end に入れる
+uint8_t hear(uint8_t *to, uint8_t n, uint16_t &end, uint16_t firstUs) {
+  uint16_t s, e, next; uint8_t c = 0, bits = 0, got = 0;
+  waitStart();
+  if (!edge(s, firstUs)) return 0;
+  for (;;) {
+    waitEnd();
+    if (!edge(e, 1000)) return got;
+    if (got == n) { end = e; return got; }        // 終わりの印まで来た
+    waitStart();
+    if (!edge(next, 1000)) return got;
+    uint16_t p = next - s; s = next;
+    if (p > MARK_US * 2) { if (bits) return got; continue; }
+    c = (uint8_t)(c << 1 | (p > MID_US * 2));
+    if (++bits == 8) { to[got++] = c; bits = 0; }
+  }
+}
+bool sumOK(const uint8_t *p) {
+  uint16_t sum = 0;
+  for (uint8_t i = 0; i < CHARS - 2; i++) sum += p[i];
+  return p[0] == 0x5A && p[1] == CHARS - 4 && p[132] == (uint8_t)sum && p[133] == (uint8_t)(sum >> 8);
+}
+
+bool called(uint16_t us) {                        // 実機の合図。見えたら、割りこみを止めたまま戻る
+  uint16_t s1, e1, s2, e2;
+  waitStart();
+  if (!edge(s1, us)) return false;
+  noInterrupts();
+  waitEnd();
+  bool pair = edge(e1, 2000);
+  waitStart();
+  pair = pair && edge(s2, 1000);
+  if (pair) { waitEnd(); pair = edge(e2, 1000); }
+  uint16_t p = (uint16_t)(s2 - s1) / 2;
+  if (pair && p >= CALL_GAP - CALL_SLACK && p <= CALL_GAP + CALL_SLACK) { due = e2 + ANSWER_US * 2; return true; }
+  uint16_t k = 3000;                              // ほかの光。静かになるまで待つ
+  do { waitStart(); } while (edge(s1, QUIET_US) && --k);
+  interrupts();
+  return false;
+}
+// 合図に答えて、最後まで話す。mine = 渡す 134 文字、text = 受け取る 134 文字
+uint8_t trade(const uint8_t *mine) {
+  uint16_t end = 0; const uint8_t ok = 0; uint8_t back = 0xFF;
+  flash(NOD_US, NOD_US * 2 + 1); flash(NOD_US, NOD_US);
+  waitUs(TAIL_US);
+  chars = hear(text, CHARS, end, QUIET_US);
+  if (chars != CHARS || !sumOK(text)) return T_BROKEN;   // 「OK」を返さないので、実機は何も変えない
+  due = end + REPLY_US * 2;
+  say(&ok, 1, AFTER_OK);
+  say(mine, 2, AFTER_HEAD); say(mine + 2, CHARS - 4, AFTER_DATA); say(mine + CHARS - 2, 2, MARK_ON);
+  waitUs(60);                                     // 自分の光の余韻が消えるまで。相手は約 160us 後に話し始める
+  uint8_t n = hear(&back, 1, end, QUIET_US);
+  return n == 1 && back == 0 ? T_DONE : T_UNSURE; // 渡し終えたが、実機の「OK」が読めなかった
 }
 
 }  // namespace pinball
