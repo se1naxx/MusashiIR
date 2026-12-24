@@ -405,6 +405,7 @@ void tradeLoop() {
     led(false);
     interrupts();
     uint8_t h = pinball::chars ? (uint16_t)pinball::chars * ROUNDS / pinball::CHARS : ROUNDS;
+    if (!h) h = 1;                              // 始めの数文字で切れた時も、返事は届いている
     begin('M'); putNum(h); putNum(pinball::chars ? h : 0); putNum(0); end();
     if (r == pinball::T_BROKEN) continue;      // 実機の点は変わっていない。また呼ばれるのを待つ
     memcpy(kept, pinball::text, pinball::CHARS);
