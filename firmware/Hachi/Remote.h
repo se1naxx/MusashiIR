@@ -9,7 +9,7 @@ namespace remote {
 
 const uint16_t CARRIER_US = 24;                   // [決] 38kHz の暗い間は 18us より短い。これより暗ければ、光はそこで終わり
 const uint16_t TALK_US = 60;                      // [決] 38kHz なら 26us ごとに光る。ゲームどうしの光は 105us より間があく
-const uint16_t LONG_US = 400;                     // [決] ゲームどうしの光は 1 つ 112us まで。リモコンの光は 1 つ 500us より長い
+const uint16_t LONG_US = 200;                     // [決] ゲームどうしの光は 1 つ 112us まで。リモコンの最初の光は、短い形（デノンなど）でも 1 つ 264us ある
 const uint16_t JOIN_US = 100;                     // [仮] 光っている間に、これより短い暗さがあっても、1 つの光とする。リモコンのすき間は 400us より長い
 const uint16_t REST_US = 5000;                    // [仮] これだけ暗ければ、たまった分をすぐ送る
 const uint32_t LEAVE_US = 300000;                 // [仮] これだけ暗ければ、リモコンは離れた
