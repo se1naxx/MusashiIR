@@ -84,7 +84,7 @@ Arduino Uno とブレッドボードで作ります。[MusashiGB](https://github
 
 1. **吸い出し機（ダンパー）を持っている人は、パソコンから抜く**（まちがえて書き込まないため）
 2. Uno を USB でつなぐ
-3. `firmware/Hachi` フォルダの `Hachi.ino` を、Arduino IDE で開く（`Pinball.h` も同じフォルダに置いたまま）
+3. `firmware/Hachi` フォルダの `Hachi.ino` を、Arduino IDE で開く（`Pinball.h` と `Remote.h` も同じフォルダに置いたまま）
 4. ボードは「Arduino Uno」、ポートは Uno の COM 番号を選ぶ
 5. 「→」（書き込み）を押す
 6. **シリアルモニタは閉じておく**（開いていると、ホタルがつなげません）
