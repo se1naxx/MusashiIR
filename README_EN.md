@@ -7,7 +7,7 @@ You build it with an Arduino Uno and a breadboard. It belongs to the [MusashiGB]
 
 Its nickname is **Hachi**, after Hachiko, the dog famous for waiting. Hachi waits until a whole letter has arrived before handing it to Hotaru.
 
-> This is in development (Hachi 0.6.3).
+> This is in development (Hachi 0.7.0).
 > No ROMs are included. All rights to the games belong to their respective owners.
 
 ## Two halves
@@ -25,7 +25,8 @@ Real Game Boy <-(infrared)-> Hachi <-(USB)-> Hotaru <-> a game inside MusashiGB
 
 | Hachi (Uno) | Hotaru | What works |
 |---|---|---|
-| **0.6.0** | **0.6.0 or later** | All of the below, plus exchanging Pokemon Pinball high scores. For letters only, Hotaru 0.4.0 is enough |
+| **0.7.0** | **0.8.0 or later** | All of the below, plus passing the light of a TV remote (or similar) to MusashiGB just as it was seen |
+| 0.6.0 | 0.6.0 or later | All of the below, plus exchanging Pokemon Pinball high scores. For letters only, Hotaru 0.4.0 is enough |
 | 0.5.0 | 0.4.0 or later | Receiving and sending letters, plus a light test with Pokemon Pinball (Hotaru is not used for the test) |
 | 0.4.0 | 0.4.0 or later | Receiving and sending letters |
 | 0.3.x | 0.2.0 or later | Receiving letters |
@@ -141,7 +142,7 @@ If the count is incomplete, change the distance and angle a little.
 - Infrared light is invisible. Do not look closely into the LED while it is on
 - Build and use it at your own risk, and please do not use it for anything harmful
 
-## 7. What has been tested (2026-12-23 and 24)
+## 7. What has been tested (2026-12-23 to 25)
 
 - Four letters received from Robot Ponkottsu on an original Game Boy (three in English, one that included hiragana)
 - One letter sent to Robot Ponkottsu on an original Game Boy
@@ -149,6 +150,8 @@ If the count is incomplete, change the distance and angle a little.
 - Game Boy Color's own infrared port: all 1078 pulses from Pokemon Pinball were read, and the top scores matched the screen (0.5.0, once)
 - Pokemon Card GB (Japanese cartridge): the opening call got through in both directions, 25 out of 25. Exchanging its data is not supported (0.5.0)
 - Game Boy Color's own infrared port: Pokemon Pinball scores were exchanged with MusashiGB in both directions (0.6.1 and 0.6.2). Held in the hand it failed several times; on a table, after adjusting the position, it worked on the second try
+- The light of four real remote controls reached Chee-Chai Alien running in MusashiGB, just as it was seen (0.7.0, 2026-12-25)
+- A remote whose first flash is very short may not be copied well
 - All of these used **the same parts and wiring**
 - Not tested yet: working distance, failure rate, and other games
 
