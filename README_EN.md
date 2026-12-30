@@ -84,7 +84,7 @@ If you prefer a schematic:
 
 1. **If you have a cartridge dumper, unplug it from the PC**, so you cannot write to it by mistake
 2. Connect the Uno by USB
-3. Open `Hachi.ino` in the `firmware/Hachi` folder with the Arduino IDE (keep `Pinball.h` in the same folder)
+3. Open `Hachi.ino` in the `firmware/Hachi` folder with the Arduino IDE (keep `Pinball.h` and `Remote.h` in the same folder)
 4. Choose "Arduino Uno" as the board and the Uno's COM number as the port
 5. Press the arrow button (Upload)
 6. **Close the Serial Monitor.** Hotaru cannot connect while it is open
