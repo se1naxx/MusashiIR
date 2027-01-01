@@ -7,7 +7,7 @@ You build it with an Arduino Uno and a breadboard. It belongs to the [MusashiGB]
 
 Its nickname is **Hachi**, after Hachiko, the dog famous for waiting. Hachi waits until a whole letter has arrived before handing it to Hotaru.
 
-> This is in development (Hachi 0.7.0).
+> This is in development (Hachi 0.8.0).
 > No ROMs are included. All rights to the games belong to their respective owners.
 
 ## Two halves
@@ -25,7 +25,8 @@ Real Game Boy <-(infrared)-> Hachi <-(USB)-> Hotaru <-> a game inside MusashiGB
 
 | Hachi (Uno) | Hotaru | What works |
 |---|---|---|
-| **0.7.0** | **0.8.0 or later** | All of the below, plus passing the light of a TV remote (or similar) to MusashiGB just as it was seen |
+| **0.8.0** | **0.9.0 or later** | All of the below, plus carrying the Mystery Gifts of Pokemon Crystal (**not yet tested with a real console**) |
+| 0.7.0 | 0.8.0 or later | All of the below, plus passing the light of a TV remote (or similar) to MusashiGB just as it was seen |
 | 0.6.0 | 0.6.0 or later | All of the below, plus exchanging Pokemon Pinball high scores. For letters only, Hotaru 0.4.0 is enough |
 | 0.5.0 | 0.4.0 or later | Receiving and sending letters, plus a light test with Pokemon Pinball (Hotaru is not used for the test) |
 | 0.4.0 | 0.4.0 or later | Receiving and sending letters |
