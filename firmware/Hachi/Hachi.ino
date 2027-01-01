@@ -2,7 +2,7 @@
  * Copyright (c) 2026 KuroiLoliko (MusashiGBProject)
  * etc_Plug-in: MusashiGB の公式プラグイン集 / official plugins for MusashiGB */
 /*
-  ハチ（Hachi）  0.7.0  -  MusashiIR プロジェクト（Arduino Uno R3 のプログラム）
+  ハチ（Hachi）  0.8.0  -  MusashiIR プロジェクト（Arduino Uno R3 のプログラム）
   パソコンの側の相手は、ホタル（tool_hotaru.dll）。名乗りの「HOTARU」は、ホタルが相手を見分けるための合言葉なので、変えない。
   0.4.0 までの古い名前は Hotaru_Uno。
   ゲームボーイの赤外線で話すカートから、KISS MAIL の手紙を受け取り、パソコンの tool_hotaru.dll へ渡す。
@@ -13,7 +13,7 @@
     話す : D9 - 100 - 100 - 100 - 赤外線LED(長い足)、赤外線LED(短い足) - GND
 
   パソコンへは 115200 bps で、1 行ずつ「@種類,中身*確かめの数字」の形で送る。
-    @H,HOTARU,MUSASHI-IR,0.7.0,1   名乗り。1 秒ごと(会話の間は除く)（最後の 1 は話し方の版）
+    @H,HOTARU,MUSASHI-IR,0.8.0,1   名乗り。1 秒ごと(会話の間は除く)（最後の 1 は話し方の版）
     @M,25,24,47                    つながり具合: 25 回中、聞こえた回数、届いた回数、見えた光の長さ(us)
     @L                             光は見えたが、手紙ではない
     @G                             会話を始めた
@@ -42,6 +42,12 @@
     @V,REMOTE,1                    写して送れる版だと知らせる。名乗りのすぐ後
     @B,0001E240,<16進>             見えた光。始まりの時刻（us、16進 8 けた）と、（そこからの時間、光っていた長さ）を
                                    4us きざみの 16進 4 けたずつ、8 組まで。リモコンが見えている間は、@L も 0.2 秒ごとに送る
+  クリスタルの「ふしぎなおくりもの」（0.8.0 から）
+    @V,GIFT,1                      運べる版だと知らせる。名乗りのすぐ後
+    @T を 153 文字ぶん（使うのは先頭の 58 文字）、のあとに
+    @O                             預かった 58 文字を渡すものとして、実機が話しかけてくるのを待つ。@C  やめる
+    @K,203                         待ち始めた
+    @M @D @Q                       ピンボールと同じ（@D は 58 文字）。渡したら、預かったものは忘れる
   人がシリアルモニタから送る 1 文字（0 / 1 / 2）は、ピンボールの光の試験。くわしくは Pinball.h
   送る間の @M は、呼びかけに答えた回数（聞こえた回数と届いた回数は同じ数になる）
 */
@@ -225,7 +231,7 @@ int talkOnce() {
 
 // ---- 送る側（パソコンから預かった手紙を、待っている実機へ） ----
 uint8_t post[153]; uint16_t postHave = 0;       // 16 文字ずつ、10 個そろったら送れる
-bool sending = false, trading = false;
+bool sending = false, trading = false, gifting = false;   // gifting = こうかんの相手がクリスタル（trading と一緒に立つ）
 enum { SENT, S_NOBODY, S_NOTMAIL, S_BROKEN, S_STOPPED };
 
 void probe() {                                 // つながり具合: 25 回呼んで、答えた数
@@ -291,6 +297,7 @@ void begin(char kind) { Serial.write('@'); crc = 0; putCh(kind); }
 void end() { uint8_t c = crc; Serial.write('*'); putHex(c); Serial.write('\r'); Serial.write('\n'); }
 
 #include "Pinball.h"
+#include "Gift.h"
 #include "Remote.h"
 
 // ---- パソコンから来る行 ----
@@ -312,8 +319,11 @@ void onLine() {
   if (a < 0 || b < 0 || c != (uint8_t)(a << 4 | b)) return;      // 壊れた行は捨てる。返事がないので、パソコンが送りなおす
   uint8_t len = inN - 3;
   if (inLine[1] == 'C' && len == 2 && trading) { trading = false; sayDone(pinball::T_STOPPED); sayAck(201); return; }
-  if (trading) { if (inLine[1] == 'P' && len == 2) sayAck(202); return; }
-  if (inLine[1] == 'P' && len == 2 && !sending) { if (postHave == 0x3FF) { trading = true; sayAck(202); } return; }
+  if (trading) { if (inLine[1] == (gifting ? 'O' : 'P') && len == 2) sayAck(gifting ? 203 : 202); return; }
+  if ((inLine[1] == 'P' || inLine[1] == 'O') && len == 2 && !sending) {
+    if (postHave == 0x3FF) { trading = true; gifting = inLine[1] == 'O'; sayAck(gifting ? 203 : 202); }
+    return;
+  }
   if (inLine[1] == 'C' && len == 2) { if (sending) { sending = false; sayEnd(S_STOPPED); } sayAck(201); return; }
   if (sending) { if (inLine[1] == 'S' && len == 2) sayAck(200); return; }
   if (inLine[1] == 'S' && len == 2) { if (postHave == 0x3FF) { sending = true; sayAck(200); } return; }
@@ -345,10 +355,11 @@ void hearPC() {
 
 unsigned long saidAt = 0;                      // 最後に名乗った時刻
 void sayHello() {
-  begin('H'); for (const char *p = ",HOTARU,MUSASHI-IR,0.7.0,1"; *p; p++) putCh(*p); end();
+  begin('H'); for (const char *p = ",HOTARU,MUSASHI-IR,0.8.0,1"; *p; p++) putCh(*p); end();
   begin('V'); for (const char *p = ",SEND,1"; *p; p++) putCh(*p); end();
   begin('V'); for (const char *p = ",PINBALL,1"; *p; p++) putCh(*p); end();
   begin('V'); for (const char *p = ",REMOTE,1"; *p; p++) putCh(*p); end();
+  begin('V'); for (const char *p = ",GIFT,1"; *p; p++) putCh(*p); end();
   saidAt = millis();
 }
 void sayData(const uint8_t *p, uint8_t n) {
@@ -430,12 +441,36 @@ void tradeLoop() {
   sayDone(unsure ? pinball::T_UNSURE : pinball::T_NOBODY);
 }
 
+// ---- ふしぎなおくりもの ----
+void giftLoop() {
+  Serial.flush();
+  for (unsigned long from = millis(); millis() - from < TRADE_S * 1000UL;) {
+    hearPC();
+    if (!trading) return;                      // 使う人がやめた
+    if (millis() - saidAt >= 1000) { sayHello(); Serial.flush(); }
+    if (!gift::first(10000)) continue;
+    uint8_t r = gift::trade(post);
+    led(false);
+    interrupts();
+    uint8_t h = (uint16_t)gift::chars * ROUNDS / gift::CHARS;
+    begin('M'); putNum(h ? h : 1); putNum(h); putNum(0); end();
+    if (r == gift::T_BROKEN) continue;         // 実機は変わっていない。また話しかけられるのを待つ
+    trading = false; postHave = 0;             // 1 回渡したら忘れる。同じものは 2 度渡さない
+    memset(post, 0, sizeof post);
+    sayData(gift::text, gift::CHARS); sayDone(r);
+    memset(gift::text, 0, gift::CHARS);
+    return;
+  }
+  trading = false; postHave = 0;
+  sayDone(gift::T_NOBODY);
+}
+
 void loop() {
   static uint8_t good = 0;
   hearPC();
   if (pinball::mode) { good = 0; pinball::run(); return; }
   if (sending) { good = 0; sendLoop(); return; }
-  if (trading) { good = 0; tradeLoop(); return; }
+  if (trading) { good = 0; if (gifting) giftLoop(); else tradeLoop(); return; }
   if (!waitFor(true, 20000)) {                 // 光が来るまで待つ
     good = 0;
     if (millis() - saidAt >= 1000) sayHello();
